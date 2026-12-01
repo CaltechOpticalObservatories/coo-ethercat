@@ -8,7 +8,9 @@ no EtherCAT traffic; an SDO read happens only to fetch an error code once a
 fault appears.
 
 Motion uses profile position and homing modes, where the drive generates the
-trajectory and so tolerates host scheduling jitter.
+trajectory and so tolerates host scheduling jitter. Homing uses the actual
+position method, so the drive takes ``home_position`` where it stands; the
+master only knows an axis is referenced once it has homed it since opening.
 
 Two facts worth knowing before trusting a commanded speed. Velocity and
 acceleration are converted with the axis's position scaling, which assumes the
@@ -39,7 +41,7 @@ from ..cia402 import (
     StatuswordBit,
 )
 from ..config import AxisConfig, PysoemTransport, TopologyConfig, Units
-from ..epos4 import MaxonEPOS4
+from ..epos4 import HomingMethod, MaxonEPOS4
 from ..pdo import PDOLoop
 
 _COE_FORMATS: Final[dict[CoeType, str]] = {
@@ -89,6 +91,8 @@ class _AxisDrive(MaxonEPOS4):  # pylint: disable=too-many-instance-attributes
         self.move_mode = MoveMode.ABSOLUTE
         self.sequence = 0
         self.error_id = 0
+        self.home_position = 0.0
+        self.homed = False
 
         self._phase = _MovePhase.IDLE
         self._phase_cycles = 0
@@ -233,6 +237,8 @@ class _AxisDrive(MaxonEPOS4):  # pylint: disable=too-many-instance-attributes
             self._previous_completion = reached
 
     def _complete(self) -> None:
+        if self._wanted_mode is OperatingMode.HOMING:
+            self.homed = True
         self.sequence += 1
         self._phase = _MovePhase.IDLE
         self._phase_cycles = 0
@@ -244,7 +250,7 @@ class _AxisDrive(MaxonEPOS4):  # pylint: disable=too-many-instance-attributes
         units = self.axis_config.units
 
         with self._lock:
-            sequence = self.sequence
+            sequence, homed = self.sequence, self.homed
         return {
             "position": units.to_units(int(inputs["position_actual_value"])),
             "actual_velocity": units.to_units(int(inputs["velocity_actual_value"])),
@@ -255,6 +261,7 @@ class _AxisDrive(MaxonEPOS4):  # pylint: disable=too-many-instance-attributes
             "error": StatuswordBit.FAULT in statusword,
             "error_id": self.error_id,
             "sequence": sequence,
+            "homed": homed,
         }
 
     def settings_snapshot(self) -> dict[str, Any]:
@@ -268,6 +275,7 @@ class _AxisDrive(MaxonEPOS4):  # pylint: disable=too-many-instance-attributes
             "velocity": units.to_units(int(outputs["profile_velocity"])),
             "acceleration": units.to_units(int(outputs["profile_acceleration"])),
             "deceleration": units.to_units(int(outputs["profile_deceleration"])),
+            "home_position": self.home_position,
         }
 
 
@@ -443,6 +451,8 @@ class SoemBackend:
                 drive.set_pdo_outputs(profile_acceleration=_magnitude(units, value))
             case "deceleration":
                 drive.set_pdo_outputs(profile_deceleration=_magnitude(units, value))
+            case "home_position":
+                drive.home_position = float(value)
             case _:
                 raise KeyError(f"{axis.name}: {field!r} is not a settable field")
 
@@ -454,6 +464,9 @@ class SoemBackend:
             case "move":
                 drive.arm_move(OperatingMode.PROFILE_POSITION)
             case "home":
+                drive.write_object(drive.OBJECTS.HOMING_METHOD, HomingMethod.ACTUAL_POSITION)
+                drive.write_object(drive.OBJECTS.HOME_POSITION,
+                                   axis.units.to_increments(drive.home_position))
                 drive.arm_move(OperatingMode.HOMING)
             case "stop":
                 drive.abandon_move()

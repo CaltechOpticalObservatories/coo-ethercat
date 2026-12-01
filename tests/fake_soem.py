@@ -196,7 +196,7 @@ class FakeEPOS4Slave:
 
         if self.mode == int(OperatingMode.HOMING):
             if started:
-                self.position = 0.0
+                self.position = float(self._objects.get(_key(EPOS4Object.HOME_POSITION), 0))
                 self.velocity = 0.0
                 self.homing_attained = True
                 self.target_reached = True

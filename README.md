@@ -104,7 +104,45 @@ needs the `twincat` extra (`pip install cooethercat[twincat]`). The `pysoem`
 backend makes Python the EtherCAT master on a dedicated NIC, driving each
 `MaxonEPOS4` through the soft-master stack below; it needs raw socket access
 (`CAP_NET_RAW`). On both, `Axis.read_object` reads an EPOS4 CoE object, for drive
-telemetry such as board temperature.
+telemetry such as board temperature. `Axis.home(position)` gives the axis that
+position where it stands on every backend: TwinCAT through the PLC's homing,
+pysoem through EPOS4 homing method 37 (actual position), which the pysoem master
+only reports as `homed` once it has homed the axis since opening.
+
+### TwinCAT PLC contract
+
+The `twincat` backend drives any PLC program that serves each axis as
+`GVL_Axes.Axis[plc_index]`, a struct with a `Cmd` part the backend writes and a
+`Sts` part it reads. The program and the NC axes behind it belong to the
+instrument; these are the members it must provide:
+
+| Field | PLC symbol | Type | Meaning |
+| --- | --- | --- | --- |
+| `enable` | `Cmd.bEnable` | BOOL | Hold true to keep the drive energised |
+| `mode` | `Cmd.eMode` | DINT | Move mode, see MoveMode |
+| `target` | `Cmd.fTarget` | LREAL | Absolute position, or distance when the mode is relative |
+| `velocity` | `Cmd.fVelocity` | LREAL | Commanded profile velocity |
+| `acceleration` | `Cmd.fAcceleration` | LREAL | Commanded profile acceleration |
+| `deceleration` | `Cmd.fDeceleration` | LREAL | Commanded profile deceleration |
+| `home_position` | `Cmd.fHomePosition` | LREAL | Position the axis takes where it stands when home fires |
+| `move` | `Cmd.bExecute` | BOOL | Start the move described by target, velocity and mode |
+| `stop` | `Cmd.bStop` | BOOL | Decelerate to standstill |
+| `reset` | `Cmd.bReset` | BOOL | Clear a latched fault |
+| `home` | `Cmd.bHome` | BOOL | Give the axis home_position where it stands, and count it as referenced |
+| `position` | `Sts.fPosition` | LREAL | Actual position |
+| `actual_velocity` | `Sts.fVelocity` | LREAL | Actual velocity |
+| `state` | `Sts.eState` | DINT | PLCopen axis state, see AxisState |
+| `moving` | `Sts.bMoving` | BOOL | Axis is in motion |
+| `enabled` | `Sts.bEnabled` | BOOL | Drive is energised |
+| `ready` | `Sts.bReady` | BOOL | Ready to accept a command |
+| `error` | `Sts.bError` | BOOL | Fault is latched |
+| `error_id` | `Sts.nErrorId` | UDINT | Backend-specific error identifier |
+| `sequence` | `Sts.nSeq` | UDINT | Increments on each completed command |
+| `homed` | `Sts.bHomed` | BOOL | Position is referenced, so travel limits apply |
+
+Triggers are pulsed for `TRIGGER_PULSE_S` (50 ms), so the program acts on the
+rising edge. The CoE reads behind `read_object` go through the EtherCAT master's
+ADS port, not the program.
 
 ```python
 from cooethercat import load_topology, open_soem

@@ -25,6 +25,7 @@ from cooethercat.backends.soem import SoemBackend, open_soem
 from cooethercat.bus import EtherCATBus, EtherCATState
 from cooethercat.cia402 import ControlwordBit, OperatingMode
 from cooethercat.config import TopologyConfig, parse_topology
+from cooethercat.epos4 import HomingMethod
 
 INCREMENTS_PER_DEGREE = 100.0
 PERIOD_S = 0.001
@@ -175,12 +176,27 @@ def test_each_move_advances_the_sequence_counter_once(enabled_axis: Axis) -> Non
 
 def test_homing_zeroes_the_axis(enabled_axis: Axis, master: FakeMaster) -> None:
     enabled_axis.move_absolute(9.0, velocity=50.0, timeout_s=5.0)
+    assert not enabled_axis.homed
 
     enabled_axis.home()
     enabled_axis.wait(timeout_s=5.0)
 
     assert enabled_axis.position == pytest.approx(0.0)
+    assert enabled_axis.homed
     assert master.slaves[0].mode == int(OperatingMode.HOMING)
+
+
+def test_homing_gives_the_axis_a_position_where_it_stands(
+    enabled_axis: Axis, master: FakeMaster
+) -> None:
+    enabled_axis.home(position=130.0)
+    enabled_axis.wait(timeout_s=5.0)
+
+    assert enabled_axis.position == pytest.approx(130.0)
+    assert enabled_axis.get("home_position") == pytest.approx(130.0)
+    written = master.slaves[0].written_objects
+    assert written[(0x6098, 0)] == HomingMethod.ACTUAL_POSITION
+    assert written[(0x30B0, 0)] == 130 * INCREMENTS_PER_DEGREE
 
 
 def test_the_setpoint_edge_waits_for_the_drive_to_acknowledge_its_mode() -> None:
