@@ -73,17 +73,12 @@ def test_lab_137_pysoem_pairs_with_the_twincat_config() -> None:
     assert pysoem.axis("EPOS1").units == twincat.axis("EPOS1").units
 
 
-def test_csu_demo_axis_slots_follow_the_documented_offset() -> None:
-    topology = load_topology(CONFIG_DIR / "csu-demo.yaml")
-
-    assert len(topology.axes) == 23
-    for number, axis in enumerate(topology.axes):
-        assert axis.name == f"CSU-{number}"
-        assert axis.plc_index == number + 1
-
-
-def test_csu_demo_has_units_without_encoder_scaling() -> None:
-    axis = load_topology(CONFIG_DIR / "csu-demo.yaml").axis("CSU-0")
+def test_twincat_axis_needs_no_encoder_scaling() -> None:
+    config = build(backend="twincat", transport={"host": "192.168.30.99",
+                                                 "ams_net_id": "5.57.12.96.1.1"})
+    config["defaults"]["units"] = {"name": "mm"}
+    config["axes"] = [{"name": "AX1", "plc_index": 1, "station_address": 1001}]
+    axis = parse_topology(config).axis("AX1")
 
     assert axis.units.name == "mm"
     assert axis.units.increments_per_unit is None

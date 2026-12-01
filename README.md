@@ -31,22 +31,21 @@ master, and the axes it carries. Shipped examples:
 |---|---|
 | `configs/lab-137.yaml` | single EPOS4 through the CX2030 TwinCAT master |
 | `configs/lab-137-pysoem.yaml` | the same drive under a pysoem soft master |
-| `configs/csu-demo.yaml` | the 23 CSU axes on CX-LAB01 |
 
 ```yaml
-name: csu-demo
+name: lab-137
 backend: twincat            # pysoem | twincat | sim
 transport:
-  host: 192.168.30.99
+  host: 172.16.10.60
   ams_net_id: 5.57.12.96.1.1
 defaults:
-  units: {name: mm}
-  limits: {velocity: 5.0}
+  units: {name: deg, increments_per_unit: 2161.7778}
+  limits: {velocity: 20.0}
 axes:
-  - {name: CSU-0, plc_index: 1}
+  - {name: EPOS1, plc_index: 1, station_address: 1001}
 ```
 
-An axis carries up to three addresses, because on the CSU bench they disagree.
+An axis carries up to three addresses, because on one bench they can disagree.
 `slave_index` is pysoem enumeration order, `station_address` is what CoE over
 ADS addresses, and `plc_index` is the slot in the PLC symbol array. The NC axis
 number behind a PLC slot is an XAE-side link and never appears here.
@@ -59,9 +58,9 @@ has a speed ceiling. Unknown keys are rejected rather than ignored.
 ```python
 from cooethercat import load_topology
 
-topology = load_topology("configs/csu-demo.yaml")
+topology = load_topology("configs/lab-137.yaml")
 print(topology.axis_names)
-print(topology.axis("CSU-0").limits.velocity)
+print(topology.axis("EPOS1").limits.velocity)
 ```
 
 ## Axis API
@@ -73,16 +72,18 @@ configured units.
 ```python
 from cooethercat import load_topology, open_simulated
 
-topology = load_topology("configs/csu-demo.yaml")
+topology = load_topology("configs/lab-137.yaml")
 with open_simulated(topology) as axes:
-    axis = axes.axis("CSU-0")
+    axis = axes.axis("EPOS1")
     axis.enable()
     axis.move_absolute(12.5, velocity=5.0)
     print(axis.status())
     axis.disable()
 ```
 
-Configured travel and velocity limits are enforced before a move is commanded.
+Configured velocity limits are enforced before a move is commanded, and travel
+limits too once the axis is homed: `axis.home(position)` gives the axis that
+position where it stands, without moving it.
 `move_absolute` and `move_relative` block until the move completes and raise
 `AxisError` on a fault or a timeout; pass `wait=False` to return immediately and
 call `wait()` later. `axes.read()` returns every axis's status in one request.

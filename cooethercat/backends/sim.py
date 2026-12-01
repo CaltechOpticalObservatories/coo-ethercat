@@ -35,6 +35,7 @@ class _SimAxis:
             "velocity": min(1.0, config.limits.velocity),
             "acceleration": config.limits.acceleration or 0.0,
             "deceleration": config.limits.effective_deceleration or 0.0,
+            "home_position": 0.0,
         }
         self.status: dict[str, Any] = {
             "position": 0.0,
@@ -46,6 +47,7 @@ class _SimAxis:
             "error": False,
             "error_id": 0,
             "sequence": 0,
+            "homed": False,
         }
         self._goal: float | None = None
 
@@ -77,12 +79,13 @@ class _SimAxis:
             self.status["state"] = int(AxisState.DISABLED)
 
     def home(self) -> None:
-        """Define the current position as zero and count it as one command."""
+        """Take home_position where the axis stands, as MC_Home with MC_Direct does."""
         if self.status["error"] or not self.status["enabled"]:
             return
         self._goal = None
         self.status.update(
-            position=0.0,
+            position=float(self.settings["home_position"]),
+            homed=True,
             actual_velocity=0.0,
             moving=False,
             state=int(AxisState.STANDSTILL),

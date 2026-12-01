@@ -47,6 +47,7 @@ SYMBOLS: Final[dict[str, _Symbol]] = {
     "velocity": _Symbol("Cmd.fVelocity", pyads.PLCTYPE_LREAL),
     "acceleration": _Symbol("Cmd.fAcceleration", pyads.PLCTYPE_LREAL),
     "deceleration": _Symbol("Cmd.fDeceleration", pyads.PLCTYPE_LREAL),
+    "home_position": _Symbol("Cmd.fHomePosition", pyads.PLCTYPE_LREAL),
     "move": _Symbol("Cmd.bExecute", pyads.PLCTYPE_BOOL),
     "stop": _Symbol("Cmd.bStop", pyads.PLCTYPE_BOOL),
     "reset": _Symbol("Cmd.bReset", pyads.PLCTYPE_BOOL),
@@ -60,6 +61,7 @@ SYMBOLS: Final[dict[str, _Symbol]] = {
     "error": _Symbol("Sts.bError", pyads.PLCTYPE_BOOL),
     "error_id": _Symbol("Sts.nErrorId", pyads.PLCTYPE_UDINT),
     "sequence": _Symbol("Sts.nSeq", pyads.PLCTYPE_UDINT),
+    "homed": _Symbol("Sts.bHomed", pyads.PLCTYPE_BOOL),
 }
 
 _COE_TYPES: Final[dict[CoeType, Any]] = {
@@ -83,7 +85,9 @@ _CONTROLLER_STATES: Final = {
     pyads.ADSSTATE_RECONFIG: ControllerState.CONFIG,
 }
 
-_SETTABLE: Final = frozenset({"enable", "mode", "target", "velocity", "acceleration", "deceleration"})
+_SETTABLE: Final = frozenset({
+    "enable", "mode", "target", "velocity", "acceleration", "deceleration", "home_position",
+})
 _TRIGGERS: Final = frozenset({"move", "stop", "reset", "home"})
 
 

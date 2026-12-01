@@ -135,6 +135,8 @@ SETTINGS: Final[dict[str, AxisField]] = dict(
                "Commanded profile acceleration"),
         _field("deceleration", FieldKind.FLOAT, Dimension.ACCELERATION,
                "Commanded profile deceleration"),
+        _field("home_position", FieldKind.FLOAT, Dimension.POSITION,
+               "Position the axis takes where it stands when home fires"),
     ]
 )
 
@@ -148,7 +150,7 @@ TRIGGERS: Final[dict[str, AxisField]] = dict(
         _field("reset", FieldKind.TRIGGER, Dimension.NONE,
                "Clear a latched fault"),
         _field("home", FieldKind.TRIGGER, Dimension.NONE,
-               "Run the homing sequence"),
+               "Give the axis home_position where it stands, and count it as referenced"),
     ]
 )
 
@@ -173,6 +175,8 @@ STATUS: Final[dict[str, AxisField]] = dict(
                "Backend-specific error identifier"),
         _field("sequence", FieldKind.INT, Dimension.NONE,
                "Increments on each completed command"),
+        _field("homed", FieldKind.BOOL, Dimension.NONE,
+               "Position is referenced, so travel limits apply"),
     ]
 )
 
@@ -295,6 +299,11 @@ class Axis:
     def error_id(self) -> int:
         return int(self.get("error_id"))
 
+    @property
+    def homed(self) -> bool:
+        """Return whether the position is referenced."""
+        return bool(self.get("homed"))
+
     def read_object(self, index: int, subindex: int, kind: CoeType, *, max_age: float = 0.0) -> int:
         """Read one CoE object from this axis's drive, accepting a value up to max_age s old."""
         return self.cache.get(("object", self.name, index, subindex, kind),
@@ -327,8 +336,9 @@ class Axis:
         """Clear a latched fault."""
         self._fire("reset")
 
-    def home(self) -> None:
-        """Run the homing sequence."""
+    def home(self, position: float = 0.0) -> None:
+        """Give the axis this position where it stands, without moving it."""
+        self.set("home_position", float(position))
         self._fire("home")
 
     def _fire(self, field: str) -> None:
@@ -418,7 +428,8 @@ class Axis:
             )
 
     def _check_travel(self, mode: MoveMode, target: float) -> None:
-        if mode is MoveMode.VELOCITY:
+        # An unreferenced position is arbitrary, so it is jogged freely until homed
+        if mode is MoveMode.VELOCITY or not self.homed:
             return
 
         absolute = target if mode is MoveMode.ABSOLUTE else self.position + target

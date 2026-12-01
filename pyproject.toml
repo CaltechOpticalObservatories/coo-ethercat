@@ -34,7 +34,7 @@ Repository = "https://github.com/CaltechOpticalObservatories/coo-ethercat"
 #Changelog = "https://github.com/yourusername/your-repo/blob/master/CHANGELOG.md"
 
 #[project.scripts]
-# Defines command-line scripts for your lris2csu. Replace with your script and function.
+# Defines command-line scripts for your project. Replace with your script and function.
 #your-command = "your_module:your_function"
 
 [project.optional-dependencies]
