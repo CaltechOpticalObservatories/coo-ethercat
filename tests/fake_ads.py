@@ -63,6 +63,8 @@ class FakeAdsConnection:
             sts["nSeq"] += 1
         elif member == "bReset" and rising:
             sts.update(bError=False, nErrorId=0, eState=0)
+        elif member == "bHome" and rising and sts["bEnabled"] and not sts["bError"]:
+            sts.update(fPosition=cmd["fHomePosition"], bHomed=True)
 
     def _slot(self, data_name: str) -> Any:
         index, half, member = self._parse(data_name)
@@ -80,11 +82,12 @@ def _fresh_axis() -> dict[str, dict[str, Any]]:
         "Cmd": {
             "bEnable": False, "bExecute": False, "bStop": False, "bReset": False,
             "bHome": False, "eMode": 0, "fTarget": 0.0, "fVelocity": 0.0,
-            "fAcceleration": 0.0, "fDeceleration": 0.0,
+            "fAcceleration": 0.0, "fDeceleration": 0.0, "fHomePosition": 0.0,
         },
         "Sts": {
             "bReady": True, "bEnabled": False, "bMoving": False, "bError": False,
             "nErrorId": 0, "eState": 0, "fPosition": 0.0, "fVelocity": 0.0, "nSeq": 0,
+            "bHomed": False,
         },
     }
 

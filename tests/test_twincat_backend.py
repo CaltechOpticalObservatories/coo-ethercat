@@ -104,6 +104,17 @@ def test_trigger_is_a_rising_then_falling_edge(axes: AxisSet, plc: FakeAdsConnec
     assert plc.writes == [("GVL_Axes.Axis[1].Cmd.bStop", True), ("GVL_Axes.Axis[1].Cmd.bStop", False)]
 
 
+
+def test_home_sets_the_position_then_pulses_home(axes: AxisSet, plc: FakeAdsConnection) -> None:
+    axis = axes.axis("AX-2")
+    axis.enable()
+    plc.writes.clear()
+    axis.home(130.0)
+    assert plc.writes == [("GVL_Axes.Axis[3].Cmd.fHomePosition", 130.0),
+                          ("GVL_Axes.Axis[3].Cmd.bHome", True),
+                          ("GVL_Axes.Axis[3].Cmd.bHome", False)]
+    assert axis.homed and axis.position == 130.0
+
 def test_status_fields_are_not_writable(axes: AxisSet) -> None:
     with pytest.raises(AxisError):
         axes.axis("AX-0").set("position", 1.0)

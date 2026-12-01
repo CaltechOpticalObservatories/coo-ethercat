@@ -81,7 +81,9 @@ with open_simulated(topology) as axes:
     axis.disable()
 ```
 
-Configured travel and velocity limits are enforced before a move is commanded.
+Configured velocity limits are enforced before a move is commanded, and travel
+limits too once the axis is homed: `axis.home(position)` gives the axis that
+position where it stands, without moving it.
 `move_absolute` and `move_relative` block until the move completes and raise
 `AxisError` on a fault or a timeout; pass `wait=False` to return immediately and
 call `wait()` later. `axes.read()` returns every axis's status in one request.

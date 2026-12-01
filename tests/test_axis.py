@@ -182,7 +182,18 @@ def test_home_zeroes_the_axis_and_counts_a_command(axis: Axis) -> None:
 
     axis.home()
     assert axis.position == pytest.approx(0.0)
+    assert axis.homed
     assert axis.get("sequence") > sequence_before
+
+
+def test_home_gives_the_axis_any_position_where_it_stands(axis: Axis) -> None:
+    axis.enable()
+    axis.move_absolute(6.0, velocity=20.0)
+
+    axis.home(-12.5)
+    assert axis.position == pytest.approx(-12.5)
+    axis.move_relative(2.5, velocity=20.0)
+    assert axis.position == pytest.approx(-10.0)
 
 
 def test_wait_times_out_rather_than_blocking_forever(axis: Axis) -> None:
@@ -211,8 +222,19 @@ def test_enable_times_out_when_the_drive_stays_faulted(axis: Axis, axes: AxisSet
         axis.enable(timeout_s=0.05)
 
 
+def test_travel_limits_wait_for_a_reference(axis: Axis) -> None:
+    axis.enable()
+    axis.move_absolute(80.0, velocity=20.0)
+    assert axis.position == pytest.approx(80.0)
+
+    axis.home(80.0)
+    with pytest.raises(AxisError, match="outside the configured travel"):
+        axis.move_absolute(70.0, velocity=10.0)
+
+
 def test_configured_travel_limits_reject_a_target(axis: Axis) -> None:
     axis.enable()
+    axis.home()
 
     with pytest.raises(AxisError, match="outside the configured travel"):
         axis.move_absolute(80.0, velocity=10.0)
