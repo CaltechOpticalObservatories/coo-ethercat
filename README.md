@@ -1,6 +1,7 @@
 # coo-ethercat
 
-EtherCAT motion control for LRIS-2, principally Maxon EPOS4 (CiA 402) drives.
+A reusable EtherCAT driver for COO instruments: TwinCAT, pysoem and simulated
+axes behind one API, with Maxon EPOS4 (CiA 402) drive support.
 
 The library is arranged in two layers that can be used independently:
 
@@ -25,7 +26,8 @@ routable and must not cross a switch.
 ## Topology configs
 
 One YAML file describes one topology: which master drives it, how to reach that
-master, and the axes it carries. Shipped examples:
+master, and the axes it carries. The shipped configs are examples from a lab
+bench, also used by the tests:
 
 | File | Bench |
 |---|---|
@@ -212,7 +214,6 @@ master, and needs no hardware.
 
 - Tested on the [EPOS4 Micro 24/5 EtherCAT](https://www.maxongroup.com/maxon/view/product/654731).
 - CiA 402 gates actions behind a combination of device state, network state and
-  operating mode. A [condensed CoE CiA 402 guide](https://caltech.sharepoint.com/:b:/r/sites/coo/LRIS-2/Shared%20Documents/LRIS-2%20-%20Subsystems%20%5BL3%5D/Maxon%20motion%20control/EPOS4%20Micro%2024%205%20EtherCAT%20Quick%20Start%20with%20Merged%20and%20Condensed%20Maxon%20Documentation.pdf?csf=1&web=1&e=m6LDQB)
-  covers the EPOS4 specifics.
+  operating mode.
 - EPOS4 tuning lives in the controller's non-volatile memory and is set once in
   EPOS Studio over USB. A master can push a full parameter set over SDO.
