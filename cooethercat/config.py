@@ -5,7 +5,7 @@ One YAML file describes one EtherCAT topology: which master backend drives it,
 how to reach that backend, and which axes it carries. Parsing is strict, so a
 config that loads is one the backends can consume without re-validating it.
 
-Axis identifiers stay separate because on the CSU bench they disagree. A pysoem
+Axis identifiers stay separate because on one bench they can disagree. A pysoem
 master addresses a drive by enumeration order (``slave_index``), CoE over ADS by
 EtherCAT station address (``station_address``), and a TwinCAT PLC motion server
 by its slot in the symbol array (``plc_index``).

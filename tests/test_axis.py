@@ -31,7 +31,7 @@ TOPOLOGY: dict[str, Any] = {
         "units": {"name": "mm"},
         "limits": {"velocity": 20.0, "min_position": -50.0, "max_position": 50.0},
     },
-    "axes": [{"name": "CSU-0"}, {"name": "CSU-1"}],
+    "axes": [{"name": "AX-0"}, {"name": "AX-1"}],
 }
 
 
@@ -48,7 +48,7 @@ def axes_fixture(topology: TopologyConfig) -> Any:
 
 @pytest.fixture(name="axis")
 def axis_fixture(axes: AxisSet) -> Axis:
-    return axes.axis("CSU-0")
+    return axes.axis("AX-0")
 
 
 def test_simulator_models_every_contract_field(topology: TopologyConfig) -> None:
@@ -107,10 +107,10 @@ def test_unit_labels_come_from_the_axis_not_the_table() -> None:
 
 def test_axis_set_exposes_axes_by_name(axes: AxisSet) -> None:
     assert len(axes) == 2
-    assert axes.names == ("CSU-0", "CSU-1")
-    assert axes.axis("csu-0") is axes.axis("CSU-0")
+    assert axes.names == ("AX-0", "AX-1")
+    assert axes.axis("ax-0") is axes.axis("AX-0")
     with pytest.raises(AxisError, match="known axes"):
-        axes.axis("CSU-9")
+        axes.axis("AX-9")
 
 
 def test_enable_then_disable_reports_state(axis: Axis) -> None:
@@ -143,7 +143,7 @@ def test_move_requires_an_enabled_fault_free_axis(axis: Axis, axes: AxisSet) -> 
 
     axis.enable()
     backend: Any = axes.backend
-    backend.inject_fault("CSU-0", error_id=0x8182)
+    backend.inject_fault("AX-0", error_id=0x8182)
 
     assert axis.error
     assert axis.error_id == 0x8182
@@ -154,7 +154,7 @@ def test_move_requires_an_enabled_fault_free_axis(axis: Axis, axes: AxisSet) -> 
 def test_reset_clears_a_fault_and_restores_motion(axis: Axis, axes: AxisSet) -> None:
     axis.enable()
     backend: Any = axes.backend
-    backend.inject_fault("CSU-0", error_id=7)
+    backend.inject_fault("AX-0", error_id=7)
     assert axis.state is AxisState.ERROR_STOP
 
     axis.reset()
@@ -197,7 +197,7 @@ def test_a_fault_during_a_move_surfaces_from_wait(axis: Axis, axes: AxisSet) -> 
     axis.enable()
     axis.move_absolute(45.0, velocity=1.0, wait=False)
     backend: Any = axes.backend
-    backend.inject_fault("CSU-0", error_id=42)
+    backend.inject_fault("AX-0", error_id=42)
 
     with pytest.raises(AxisError, match="fault 42 during move"):
         axis.wait(timeout_s=1.0)
@@ -205,7 +205,7 @@ def test_a_fault_during_a_move_surfaces_from_wait(axis: Axis, axes: AxisSet) -> 
 
 def test_enable_times_out_when_the_drive_stays_faulted(axis: Axis, axes: AxisSet) -> None:
     backend: Any = axes.backend
-    backend.inject_fault("CSU-0", error_id=1)
+    backend.inject_fault("AX-0", error_id=1)
 
     with pytest.raises(AxisError, match="enable timed out"):
         axis.enable(timeout_s=0.05)
@@ -249,7 +249,7 @@ def test_triggers_are_not_readable_and_status_is_not_writable(axis: Axis) -> Non
 
 
 def test_axes_move_independently(axes: AxisSet) -> None:
-    first, second = axes.axis("CSU-0"), axes.axis("CSU-1")
+    first, second = axes.axis("AX-0"), axes.axis("AX-1")
     first.enable()
     second.enable()
 
@@ -267,7 +267,7 @@ def test_move_mode_is_recorded_for_the_backend(axis: Axis) -> None:
 
 def test_sim_returns_objects_set_on_it(topology: TopologyConfig) -> None:
     backend = SimBackend(topology)
-    axis = Axis(backend, topology.axis("CSU-1"))
+    axis = Axis(backend, topology.axis("AX-1"))
     assert axis.read_object(0x3201, 1, CoeType.INT16) == 0
-    backend.set_object("CSU-1", 0x3201, 1, 731)
+    backend.set_object("AX-1", 0x3201, 1, 731)
     assert axis.read_object(0x3201, 1, CoeType.INT16) == 731
