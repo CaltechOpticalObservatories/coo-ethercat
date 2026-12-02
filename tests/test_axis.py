@@ -228,7 +228,7 @@ def test_travel_limits_wait_for_a_reference(axis: Axis) -> None:
     assert axis.position == pytest.approx(80.0)
 
     axis.home(80.0)
-    with pytest.raises(AxisError, match="outside the configured travel"):
+    with pytest.raises(AxisError, match="target 70.0 mm is above max_position 50.0 mm"):
         axis.move_absolute(70.0, velocity=10.0)
 
 
@@ -236,12 +236,48 @@ def test_configured_travel_limits_reject_a_target(axis: Axis) -> None:
     axis.enable()
     axis.home()
 
-    with pytest.raises(AxisError, match="outside the configured travel"):
+    with pytest.raises(AxisError, match="above max_position 50.0"):
         axis.move_absolute(80.0, velocity=10.0)
+    with pytest.raises(AxisError, match="below min_position -50.0"):
+        axis.move_absolute(-80.0, velocity=10.0)
 
     axis.move_absolute(45.0, velocity=20.0)
-    with pytest.raises(AxisError, match="outside the configured travel"):
+    with pytest.raises(AxisError, match="above max_position"):
         axis.move_relative(10.0, velocity=10.0)
+
+
+def test_set_travel_replaces_the_position_limits(axis: Axis) -> None:
+    axis.enable()
+    axis.home()
+
+    axis.set_travel(-10.0, 0.0)
+    assert (axis.config.limits.min_position, axis.config.limits.max_position) == (-10.0, 0.0)
+    assert axis.config.limits.velocity == 20.0
+    with pytest.raises(AxisError, match="above max_position 0.0"):
+        axis.move_absolute(5.0, velocity=10.0)
+
+    axis.set_travel(None, None)
+    axis.move_absolute(80.0, velocity=20.0)
+    assert axis.position == pytest.approx(80.0)
+
+
+@pytest.mark.parametrize(("bounds", "message"), [
+    ((0.0, 0.0), "must be below"),
+    ((5.0, -5.0), "must be below"),
+])
+def test_set_travel_refuses_an_empty_range(axis: Axis, bounds: tuple[float, float],
+                                           message: str) -> None:
+    with pytest.raises(AxisError, match=message):
+        axis.set_travel(*bounds)
+    assert axis.config.limits.max_position == 50.0
+
+
+def test_set_travel_waits_for_the_axis_to_stop(axis: Axis) -> None:
+    axis.enable()
+    axis.move_absolute(45.0, velocity=0.1, wait=False)
+
+    with pytest.raises(AxisError, match="while moving"):
+        axis.set_travel(-10.0, 10.0)
 
 
 def test_configured_velocity_limit_rejects_a_fast_move(axis: Axis) -> None:

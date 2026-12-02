@@ -20,7 +20,7 @@ from __future__ import annotations
 import enum
 import time
 from collections.abc import Callable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final, Protocol, Self
 
 from .cache import read_cache
@@ -228,7 +228,7 @@ class AxisBackend(Protocol):
         """Return whether the motion controller is running."""
 
 
-class Axis:
+class Axis:  # pylint: disable=too-many-public-methods
     """One commandable axis, in engineering units, over any backend."""
 
     def __init__(self, backend: AxisBackend, config: AxisConfig) -> None:
@@ -341,6 +341,16 @@ class Axis:
         self.set("home_position", float(position))
         self._fire("home")
 
+    def set_travel(self, min_position: float | None, max_position: float | None) -> None:
+        """Replace the axis's position limits; None leaves that side unbounded."""
+        if self.moving:
+            raise AxisError(f"{self.name}: cannot change travel limits while moving")
+        if min_position is not None and max_position is not None and min_position >= max_position:
+            raise AxisError(f"{self.name}: min_position {min_position} must be below "
+                            f"max_position {max_position}")
+        limits = replace(self.config.limits, min_position=min_position, max_position=max_position)
+        self.config = replace(self.config, limits=limits)
+
     def _fire(self, field: str) -> None:
         try:
             self.backend.fire_trigger(self.config, field)
@@ -433,12 +443,13 @@ class Axis:
             return
 
         absolute = target if mode is MoveMode.ABSOLUTE else self.position + target
-        if not self.config.limits.position_is_allowed(absolute):
-            limits = self.config.limits
-            raise AxisError(
-                f"{self.name}: target {absolute} {self.config.units.name} is outside "
-                f"the configured travel [{limits.min_position}, {limits.max_position}]"
-            )
+        limits, units = self.config.limits, self.config.units.name
+        if limits.min_position is not None and absolute < limits.min_position:
+            raise AxisError(f"{self.name}: target {absolute} {units} is below "
+                            f"min_position {limits.min_position} {units}")
+        if limits.max_position is not None and absolute > limits.max_position:
+            raise AxisError(f"{self.name}: target {absolute} {units} is above "
+                            f"max_position {limits.max_position} {units}")
 
     def _wait_until(
         self,
