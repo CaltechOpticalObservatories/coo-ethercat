@@ -10,14 +10,14 @@ version = "0.1.0"
 dependencies = ["pysoem", "pyyaml"]
 requires-python = ">=3.12"
 authors = [
-  {name = "Jake Zimmer", email = "your.email@example.com"},
-  {name = "Prakriti Gupta", email = "your.email@example.com"},
-  {name = "Jeb Bailey", email = "your.email@example.com"},
+  {name = "Jake Zimmer"},
+  {name = "Prakriti Gupta"},
+  {name = "Jeb Bailey"},
 ]
 maintainers = [
-  {name = "Caltech Optical Observatories", email = "your.email@example.com"}
+  {name = "Caltech Optical Observatories"}
 ]
-description = "A python ethercat library, presently principlally for the Maxon EPOS4"
+description = "Reusable EtherCAT driver: TwinCAT, pysoem and simulated axes behind one API"
 readme = "README.md" 
 license = { text = "CC-BY" }
 keywords = ["ethercat", "maxon", "EPOS4"]

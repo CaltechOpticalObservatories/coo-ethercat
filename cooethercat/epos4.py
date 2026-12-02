@@ -47,7 +47,7 @@ class PositionSource(Enum):
 
 
 class HomingMethod(IntEnum):
-    """EPOS4 homing methods used by the existing driver."""
+    """EPOS4 homing methods (object 0x6098)."""
 
     ACTUAL_POSITION = 37
     INDEX_POSITIVE_SPEED = 34

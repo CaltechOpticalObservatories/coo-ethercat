@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
 import threading
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pyads
@@ -277,3 +279,12 @@ def test_object_read_within_max_age_reads_the_drive_once(
     for _ in range(3):
         assert axis.read_object(*BOARD_TEMPERATURE, CoeType.INT16, max_age=10.0) == 724 + 1007
     assert len(drives[1007].reads) == 1
+
+
+def test_readme_lists_the_plc_contract() -> None:
+    readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| `(\w+)` \| `([\w.]+)` \| (\w+) \| (.+) \|$", readme, re.MULTILINE)
+    listed = {field: (member, getattr(pyads, f"PLCTYPE_{plc_type}"), meaning)
+              for field, member, plc_type, meaning in rows}
+    assert listed == {field: (symbol.member, symbol.plc_type, ALL_FIELDS[field].description)
+                      for field, symbol in SYMBOLS.items()}
