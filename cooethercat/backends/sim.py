@@ -48,6 +48,7 @@ class _SimAxis:
             "error_id": 0,
             "sequence": 0,
             "homed": False,
+            "online": True,
         }
         self._goal: float | None = None
 

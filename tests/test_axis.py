@@ -295,6 +295,7 @@ def test_status_returns_every_readback(axis: Axis) -> None:
 
     assert set(status) == set(STATUS)
     assert status["enabled"] is True
+    assert status["online"] is True
 
 
 def test_triggers_are_not_readable_and_status_is_not_writable(axis: Axis) -> None:

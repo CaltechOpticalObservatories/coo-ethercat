@@ -103,7 +103,8 @@ libby keyword names derive from them. `sim` and `twincat` are available;
 The `twincat` backend talks ADS to the PLC motion server (`GVL_Axes.Axis[N]`) and
 needs the `twincat` extra (`pip install cooethercat[twincat]`). `Axis.read_object`
 reads an EPOS4 CoE object through the EtherCAT master, for drive telemetry such as
-board temperature.
+board temperature. `online` reads `Sts.bOnline`, which the PLC sets while the
+axis's drive is in EtherCAT OP; the simulator always reports it true.
 
 ## Soft-master stack
 
