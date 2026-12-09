@@ -115,6 +115,13 @@ def test_home_sets_the_position_then_pulses_home(axes: AxisSet, plc: FakeAdsConn
                           ("GVL_Axes.Axis[3].Cmd.bHome", False)]
     assert axis.homed and axis.position == 130.0
 
+def test_online_follows_the_plc_drive_state(axes: AxisSet, plc: FakeAdsConnection) -> None:
+    plc.axes[5]["Sts"]["bOnline"] = False
+    assert symbol_name(axes.axis("AX-4").config, "online") == "GVL_Axes.Axis[5].Sts.bOnline"
+    assert not axes.axis("AX-4").online
+    assert all(fields["online"] for name, fields in axes.read().items() if name != "AX-4")
+
+
 def test_status_fields_are_not_writable(axes: AxisSet) -> None:
     with pytest.raises(AxisError):
         axes.axis("AX-0").set("position", 1.0)

@@ -62,6 +62,7 @@ SYMBOLS: Final[dict[str, _Symbol]] = {
     "error_id": _Symbol("Sts.nErrorId", pyads.PLCTYPE_UDINT),
     "sequence": _Symbol("Sts.nSeq", pyads.PLCTYPE_UDINT),
     "homed": _Symbol("Sts.bHomed", pyads.PLCTYPE_BOOL),
+    "online": _Symbol("Sts.bOnline", pyads.PLCTYPE_BOOL),
 }
 
 _COE_TYPES: Final[dict[CoeType, Any]] = {

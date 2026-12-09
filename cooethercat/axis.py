@@ -177,6 +177,8 @@ STATUS: Final[dict[str, AxisField]] = dict(
                "Increments on each completed command"),
         _field("homed", FieldKind.BOOL, Dimension.NONE,
                "Position is referenced, so travel limits apply"),
+        _field("online", FieldKind.BOOL, Dimension.NONE,
+               "Drive is on the bus and in EtherCAT OP"),
     ]
 )
 
@@ -303,6 +305,11 @@ class Axis:  # pylint: disable=too-many-public-methods
     def homed(self) -> bool:
         """Return whether the position is referenced."""
         return bool(self.get("homed"))
+
+    @property
+    def online(self) -> bool:
+        """Return whether the drive is on the bus and in EtherCAT OP."""
+        return bool(self.get("online"))
 
     def read_object(self, index: int, subindex: int, kind: CoeType, *, max_age: float = 0.0) -> int:
         """Read one CoE object from this axis's drive, accepting a value up to max_age s old."""

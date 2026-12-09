@@ -87,7 +87,7 @@ def _fresh_axis() -> dict[str, dict[str, Any]]:
         "Sts": {
             "bReady": True, "bEnabled": False, "bMoving": False, "bError": False,
             "nErrorId": 0, "eState": 0, "fPosition": 0.0, "fVelocity": 0.0, "nSeq": 0,
-            "bHomed": False,
+            "bHomed": False, "bOnline": True,
         },
     }
 
